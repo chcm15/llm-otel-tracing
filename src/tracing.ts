@@ -1,4 +1,4 @@
-import { trace, type Tracer } from "@opentelemetry/api";
+import { diag, DiagConsoleLogger, DiagLogLevel, trace, type Tracer } from "@opentelemetry/api";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import {
@@ -24,6 +24,8 @@ export function setupTracing(serviceName: string, otlpUrl?: string): Tracing {
   const memory = new InMemorySpanExporter();
   const processors: SpanProcessor[] = [new SimpleSpanProcessor(memory)];
   if (otlpUrl) {
+    // Falha de exportação aparece no console em vez de sumir em silêncio.
+    diag.setLogger(new DiagConsoleLogger(), DiagLogLevel.WARN);
     processors.push(new BatchSpanProcessor(new OTLPTraceExporter({ url: otlpUrl.replace(/\/+$/, "") + "/v1/traces" })));
   }
   const provider = new NodeTracerProvider({

@@ -58,11 +58,14 @@ jobs:
       - name: Check traces in Jaeger
         run: |
           for i in $(seq 1 20); do
-            count=$(curl -s "http://localhost:16686/api/traces?service=assistente-condominio&limit=20" | jq '.data | length')
-            echo "traces: $count"
+            body=$(curl -s "http://localhost:16686/api/traces?service=assistente-condominio&limit=20" || true)
+            count=$(echo "$body" | jq -r '.data | length' 2>/dev/null || echo 0)
+            echo "tentativa $i: $count traces"
             if [ "${count:-0}" -ge 5 ]; then exit 0; fi
             sleep 2
           done
+          echo "resposta da API:"; echo "$body" | head -c 500; echo
+          echo "serviços:"; curl -s http://localhost:16686/api/services | head -c 500; echo
           exit 1
 
       - name: Publish summary
