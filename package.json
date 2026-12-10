@@ -1,0 +1,26 @@
+{
+  "name": "llm-otel-tracing",
+  "version": "0.1.0",
+  "description": "Traces de agente com tokens, custo e ferramentas por conversa usando OpenTelemetry.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "tsx src/cli.ts",
+    "test": "node --import tsx --import ./test/setup.ts --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "1.9.1",
+    "@opentelemetry/exporter-trace-otlp-http": "0.218.0",
+    "@opentelemetry/resources": "2.7.1",
+    "@opentelemetry/sdk-trace-base": "2.7.1",
+    "@opentelemetry/sdk-trace-node": "2.7.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "tsx": "4.21.1",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,84 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
+  jaeger-export:
+    # Sobe o mesmo Jaeger do docker-compose e confere que os traces chegam.
+    runs-on: ubuntu-latest
+    services:
+      jaeger:
+        image: jaegertracing/jaeger:2.22.0
+        env:
+          JAEGER_LISTEN_HOST: 0.0.0.0
+        ports:
+          - 16686:16686
+          - 4318:4318
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Run scenarios with OTLP export
+        env:
+          OTEL_EXPORTER_OTLP_ENDPOINT: http://localhost:4318
+          OTEL_SERVICE_NAME: assistente-condominio
+        run: npm start
+
+      - name: Check traces in Jaeger
+        run: |
+          for i in $(seq 1 20); do
+            count=$(curl -s "http://localhost:16686/api/traces?service=assistente-condominio&limit=20" | jq '.data | length')
+            echo "traces: $count"
+            if [ "${count:-0}" -ge 5 ]; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+
+      - name: Publish summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: otel-summary
+          path: out/
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
